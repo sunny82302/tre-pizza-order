@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淬義 Tre Pizza - 員工團訂點餐系統</title>
+    <style>
+        :root {
+            --primary-color: #8b0000;
+            --primary-hover: #a00000;
+            --bg-color: #f4f6f8;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --border-color: #e0e0e0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: var(--bg-color); color: var(--text-main); line-height: 1.5; padding-bottom: 40px; }
+        header { background-color: var(--primary-color); color: white; padding: 1.2rem; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.3rem; font-weight: bold; flex-grow: 1; }
+        .lang-btn { background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid white; padding: 6px 14px; cursor: pointer; border-radius: 20px; font-weight: bold; font-size: 0.9rem; transition: all 0.2s; }
+        .lang-btn:hover { background: white; color: var(--primary-color); }
+        .container { display: flex; flex-wrap: wrap; max-width: 1200px; margin: 20px auto; padding: 0 15px; gap: 20px; }
+        
+        .menu-section { flex: 2; min-width: 320px; }
+        
+        /* 分類導覽列 */
+        .category-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; background: #fff; padding: 12px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-btn { background: #f0f2f5; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.88rem; color: var(--text-main); transition: all 0.2s; }
+        .nav-btn.active { background: var(--primary-color); color: white; }
+        
+        .cart-section { flex: 1; min-width: 300px; background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); height: fit-content; position: sticky; top: 80px; }
+        .category-title { border-left: 4px solid var(--primary-color); padding-left: 10px; margin: 15px 0 15px 0; color: var(--primary-color); font-size: 1.25rem; }
+        .menu-item { background: var(--card-bg); border-radius: 10px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); border: 1px solid #eee; }
+        .menu-item-main { display: flex; justify-content: space-between; align-items: center; }
+        .menu-item-info { flex-grow: 1; padding-right: 15px; }
+        .menu-item-info h4 { font-size: 1rem; margin-bottom: 4px; color: #222; }
+        .menu-item-info p { color: var(--text-sub); font-size: 0.82rem; margin-bottom: 6px; }
+        .price { font-weight: bold; color: var(--primary-color); font-size: 1rem; }
+        .add-btn { background: var(--primary-color); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: background 0.2s; white-space: nowrap; }
+        .add-btn:hover { background: var(--primary-hover); }
+        
+        /* 客製化選項區塊 */
+        .pasta-options { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #eee; display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem; }
+        .opt-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .opt-title { font-weight: bold; color: #555; margin-right: 4px; }
+        .pasta-options label { display: inline-flex; align-items: center; gap: 4px; background: #f0f2f5; padding: 4px 8px; border-radius: 4px; cursor: pointer; user-select: none; }
+        .pasta-options input[type="radio"], .pasta-options input[type="checkbox"] { accent-color: var(--primary-color); }
+
+        .cart-header { font-size: 1.2rem; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; margin-bottom: 15px; color: #222; }
+        .cart-item { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; font-size: 0.95rem; padding-bottom: 8px; border-bottom: 1px dashed #eee; }
+        .cart-item-info { display: flex; flex-direction: column; flex-grow: 1; padding-right: 10px; }
+        .cart-item-name { font-weight: 500; }
+        .cart-item-opts { font-size: 0.78rem; color: #777; margin-top: 2px; }
+        .cart-item-price { color: var(--text-sub); font-size: 0.85rem; margin-top: 2px; }
+        .qty-controls { display: flex; align-items: center; gap: 8px; }
+        .qty-btn { background: #eee; border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+        .empty-cart { text-align: center; color: var(--text-sub); padding: 20px 0; font-size: 0.9rem; }
+        .total-price { font-size: 1.25rem; font-weight: bold; margin-top: 15px; border-top: 2px solid #f0f0f0; padding-top: 12px; display: flex; justify-content: space-between; color: var(--primary-color); }
+        .form-group { margin-top: 15px; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; color: var(--text-main); }
+        input[type="text"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.95rem; }
+        
+        .confirm-box { margin-top: 15px; padding: 10px; background: #fff8e6; border: 1px solid #ffe58f; border-radius: 6px; font-size: 0.88rem; }
+        .confirm-box label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: bold; color: #856404; }
+        .confirm-box input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary-color); }
+
+        .checkout-btn { width: 100%; background: #28a745; color: white; border: none; padding: 12px; font-size: 1rem; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 15px; transition: background 0.2s; }
+        .checkout-btn:hover { background: #218838; }
+        .checkout-btn:disabled { background: #cccccc; cursor: not-allowed; }
+        @media (max-width: 768px) { .container { flex-direction: column; } .cart-section { position: static; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 id="title">淬義 Tre Pizza - 員工團訂點餐系統</h1>
+    <button class="lang-btn" onclick="toggleLanguage()">English</button>
+</header>
+
+<div class="container">
+    <div class="menu-section">
+        <!-- 分類快速切換導覽 -->
+        <div class="category-nav" id="category-nav-bar"></div>
+        <!-- 菜單顯示區 -->
+        <div id="menu-container"></div>
+    </div>
+
+    <!-- 購物車 -->
+    <div class="cart-section">
+        <h3 class="cart-header" id="cart-title">您的點餐明細</h3>
+        <div id="cart-items"></div>
+        
+        <div class="total-price">
+            <span id="total-label">總金額:</span>
+            <span id="total-price-val">NT$ 0</span>
+        </div>
+        
+        <div class="form-group" style="margin-top: 20px;">
+            <label id="label-name">姓名 (必填) *</label>
+            <input type="text" id="cust-name" placeholder="請輸入您的姓名" required>
+        </div>
+
+        <div class="confirm-box">
+            <label>
+                <input type="checkbox" id="confirm-order-check">
+                <span id="label-confirm">我已確認餐點明細無誤</span>
+            </label>
+        </div>
+        
+        <button class="checkout-btn" id="submit-btn" onclick="submitOrder()">送出點餐 (Submit Order)</button>
+    </div>
+</div>
+
+<script>
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQW1RrV4GS5wRildU_Poe_BIrb7pwJoOuOntgc7jxbwmRp7LcXoZIZfnWSlKqxw1Ud/exec";
+
+let currentLang = 'zh';
+let activeCategoryIndex = 0;
+
+const textI18n = {
+    zh: {
+        title: "淬義 Tre Pizza - 員工團訂點餐系統",
+        cartTitle: "您的點餐明細",
+        emptyCart: "購物車是空的，請從左側點選餐點",
+        totalLabel: "總金額:",
+        labelName: "姓名 (必填) *",
+        namePlaceholder: "請輸入您的姓名",
+        labelConfirm: "我已確認餐點明細無誤",
+        addBtn: "加入",
+        submitBtn: "送出點餐 (Submit Order)",
+        submitting: "傳送中...",
+        alertNoodle: "請選擇一種麵體！（細麵、管麵或寬扁麵）",
+        alertName: "請填寫您的姓名！",
+        alertEmptyCart: "購物車是空的，請先選擇餐點！",
+        alertUnchecked: "請先勾選『我已確認餐點明細無誤』！",
+        alertSuccess: "🎉 點餐成功！您的訂單已成功送出並紀錄至 Google 試算表。",
+        alertError: "傳送失敗，請再試一次或檢查網路連線。"
+    },
+    en: {
+        title: "Tre Pizza - Staff Ordering System",
+        cartTitle: "Your Order Summary",
+        emptyCart: "Cart is empty. Please select items from the menu.",
+        totalLabel: "Total Amount:",
+        labelName: "Name (Required) *",
+        namePlaceholder: "Please enter your name",
+        labelConfirm: "I confirm the order details are correct",
+        addBtn: "Add",
+        submitBtn: "Submit Order",
+        submitting: "Submitting...",
+        alertNoodle: "Please select a noodle type! (Spaghetti, Penne, or Fettuccine)",
+        alertName: "Please enter your name!",
+        alertEmptyCart: "Your cart is empty!",
+        alertUnchecked: "Please check 'I confirm the order details are correct'!",
+        alertSuccess: "🎉 Order submitted successfully! Saved to Google Sheet.",
+        alertError: "Submission failed. Please try again."
+    }
+};
+
+// 防呆分離：麵體為三選一 (Radio)，其餘為選填 (Checkbox)
+const noodleOptions = [
+    { id: "thin", label: { zh: "細麵", en: "Spaghetti" } },
+    { id: "penne", label: { zh: "管麵", en: "Penne" } },
+    { id: "fettuccine", label: { zh: "寬扁麵", en: "Fettuccine" } }
+];
+
+const extraOptions = [
+    { id: "nonspicy", label: { zh: "不辣", en: "Non-spicy" } },
+    { id: "nocheese", label: { zh: "不要另外再撒起司粉", en: "No extra cheese powder" } },
+    { id: "soft", label: { zh: "麵軟", en: "Soft noodles" } }
+];
+
+const menuData = [
+    {
+        category: { zh: "開胃前菜 APPETIZER", en: "APPETIZERS" },
+        items: [
+            { id: 1, isPasta: false, name: { zh: "每日湯", en: "Daily Soup" }, price: 70, desc: { zh: "主廚當日精選湯品", en: "Daily fresh soup" } },
+            { id: 2, isPasta: false, name: { zh: "炸莫札瑞拉起司 (三顆)", en: "Mozzarelline (3pcs)" }, price: 60, desc: { zh: "外酥內牽絲莫札瑞拉起司", en: "Fried mozzarella cheese" } },
+            { id: 3, isPasta: false, name: { zh: "炸起司馬鈴薯 (三顆)", en: "Croche (3pcs)" }, price: 60, desc: { zh: "香濃馬鈴薯起司球", en: "Fried potato cheese balls" } },
+            { id: 4, isPasta: false, name: { zh: "香烤麵包片佐蕃茄丁", en: "Tomato Bruschetta" }, price: 135, desc: { zh: "義式清爽香烤麵包開胃菜", en: "Toasted bread with seasoned tomatoes" } },
+            { id: 5, isPasta: false, name: { zh: "蕪菁葉手工香腸", en: "Friarielli with Homemade Sausage" }, price: 138, desc: { zh: "拿坡里蕪菁葉與特製手工香腸", en: "Friarielli with homemade sausage" } },
+            { id: 6, isPasta: false, name: { zh: "松露起司烘蛋", en: "Baked Egg with Cheese & Truffle" }, price: 140, desc: { zh: "濃郁滑嫩松露與起司烘蛋", en: "Baked egg with truffle and cheese" } },
+            { id: 7, isPasta: false, name: { zh: "辣味炸雞柳", en: "Fried Chicken Fillet with Chili Sauce" }, price: 150, desc: { zh: "香辣酥脆炸雞柳", en: "Fried chicken fillet with chili sauce" } },
+            { id: 8, isPasta: false, name: { zh: "香料蝦仁炒綜合菇", en: "Sauté Mushroom & Shrimp with Herb" }, price: 185, desc: { zh: "爆炒香料蕈菇與鮮蝦", en: "Sautéed mushrooms & shrimp with herb" } },
+            { id: 9, isPasta: false, name: { zh: "松露薯條", en: "Truffle French Fries" }, price: 180, desc: { zh: "香濃奢華松露香氣薯條", en: "French fries infused with truffle aroma" } },
+            { id: 10, isPasta: false, name: { zh: "酥炸東石鮮蚵", en: "Deep-fried Oyster w/ Durum Flour" }, price: 190, desc: { zh: "鮮蚵裹杜蘭小麥粉酥炸", en: "Deep-fried oysters coated with durum flour" } },
+            { id: 11, isPasta: false, name: { zh: "酥炸綜合海鮮", en: "Deep-fried Assorted Seafood Plate" }, price: 275, desc: { zh: "中卷、鮮蝦等綜合海鮮大拼盤", en: "Deep-fried assorted fresh seafood" } },
+            { id: 12, isPasta: false, name: { zh: "白酒燴蛤蜊", en: "Clam with White Wine & Spicy Sauce" }, price: 285, desc: { zh: "鮮美蛤蜊伴白酒微辣清香", en: "Clams simmered in white wine with chili" } },
+            { id: 13, isPasta: false, name: { zh: "羅馬式燉牛肚 (升級佛卡夏+$100)", en: "Trippa alla Romana" }, price: 300, desc: { zh: "羅馬經典番茄燉牛肚(附麵包)", en: "Classic Roman style stewed tripe with bread" } },
+            { id: 14, isPasta: false, name: { zh: "綜合小拼盤", en: "Assorted Deep-fried Platter (S)" }, price: 485, desc: { zh: "炸起司/馬鈴薯/辣雞柳/綜合海鮮", en: "Fried Mozzarella, potato, chicken fillet, seafoods" } },
+            { id: 15, isPasta: false, name: { zh: "綜合大拼盤", en: "Assorted Deep-fried Platter (L)" }, price: 780, desc: { zh: "小拼盤追加東石鮮蚵與手工香腸", en: "Includes oysters, handmade sausage and more" } }
+        ]
+    },
+    {
+        category: { zh: "新鮮沙拉 SALAD", en: "SALADS" },
+        items: [
+            { id: 16, isPasta: false, name: { zh: "生菜沙拉", en: "Green Salad" }, price: 85, desc: { zh: "搭蜂蜜芥末醬", en: "Green salad with honey mustard dressing" } },
+            { id: 17, isPasta: false, name: { zh: "凱撒沙拉", en: "Caesar Salad" }, price: 110, desc: { zh: "蘿美生菜搭配濃郁凱撒醬", en: "Romaine lettuce with Caesar dressing" } },
+            { id: 18, isPasta: false, name: { zh: "培根雞肉凱撒沙拉", en: "Caesar Salad with Bacon & Chicken" }, price: 260, desc: { zh: "香烤雞肉與煙燻培根碎", en: "Caesar salad topped with chicken and bacon" } },
+            { id: 19, isPasta: false, name: { zh: "主廚生菜沙拉", en: "Chef Salad" }, price: 280, desc: { zh: "可選：鮪魚 / 燻鮭魚 / 水煮雞肉", en: "Chef salad with choice of tuna/salmon/chicken" } },
+            { id: 20, isPasta: false, name: { zh: "水牛生菜沙拉", en: "Green Salad w/ Buffalo Mozzarella" }, price: 280, desc: { zh: "水牛起司、橄欖油與義式油醋", en: "Salad with Buffalo mozzarella & balsamic vinegar" } }
+        ]
+    },
+    {
+        category: { zh: "經典燉飯 RISOTTO", en: "ITALIAN RISOTTO" },
+        items: [
+            { id: 21, isPasta: false, name: { zh: "培根蘑菇燉飯", en: "Risotto with Bacon & Mushroom" }, price: 295, desc: { zh: "100%義大利米(米心偏硬)", en: "Italian rice with bacon and mushrooms" } },
+            { id: 22, isPasta: false, name: { zh: "馬鈴薯培根燉飯", en: "Risotto with Potato & Bacon" }, price: 295, desc: { zh: "馬鈴薯丁與培根香氣充分收汁", en: "Risotto with diced potatoes and bacon" } },
+            { id: 23, isPasta: false, name: { zh: "蘆筍火腿燉飯", en: "Risotto with Asparagus, Ham & Pea" }, price: 330, desc: { zh: "清爽蘆筍、火腿與豌豆仁", en: "Fresh asparagus, ham and sweet peas" } },
+            { id: 24, isPasta: false, name: { zh: "燻鮭魚蛋汁燉飯", en: "Risotto w/ Smoked Salmon & Yolk" }, price: 330, desc: { zh: "煙燻鮭魚融合香滑蛋黃汁", en: "Smoked salmon risotto enriched with egg yolk" } },
+            { id: 25, isPasta: false, name: { zh: "櫛瓜雞肉燉飯", en: "Risotto w/ Zucchini & Chicken" }, price: 340, desc: { zh: "鮮甜南瓜醬底，配櫛瓜與嫩雞肉", en: "Zucchini, pumpkin puree base & chicken" } },
+            { id: 26, isPasta: false, name: { zh: "紅酒鴨肉燉飯", en: "Risotto w/ Red Wine & Duck Meat" }, price: 360, desc: { zh: "醇厚紅酒燉煮鴨腿肉", en: "Duck leg meat simmered with red wine" } },
+            { id: 27, isPasta: false, name: { zh: "海鮮燉飯", en: "Seafood Risotto" }, price: 370, desc: { zh: "綜合海鮮與濃郁海味米飯", en: "Traditional rich seafood risotto" } },
+            { id: 28, isPasta: false, name: { zh: "牛肝菌豬肉燉飯", en: "Risotto with Pork Chops & Porcini" }, price: 375, desc: { zh: "牛肝菌菇與厚實豬肉排", en: "Porcini mushroom risotto with pork chops" } },
+            { id: 29, isPasta: false, name: { zh: "黑墨汁燉飯", en: "Risotto Nero" }, price: 395, desc: { zh: "鮮美濃郁威尼斯黑墨魚汁燉飯", en: "Authentic Venetian squid ink risotto" } }
+        ]
+    },
+    {
+        category: { zh: "拿坡里披薩 PIZZA", en: "PIZZA" },
+        items: [
+            { id: 30, isPasta: false, name: { zh: "瑪莉娜拉", en: "Pizza Marinara" }, price: 185, desc: { zh: "蕃茄醬/蒜片/奧勒岡/蒜油(無起司)", en: "Tomato Sauce, Garlics, Oregano, Garlic Oil" } },
+            { id: 31, isPasta: false, name: { zh: "瑪格莉特", en: "Pizza Margherita" }, price: 230, desc: { zh: "蕃茄醬/莫札瑞拉起司/蘿勒/帕達諾起司粉", en: "Tomato Sauce, Mozzarella, Basil, Padano Cheese" } },
+            { id: 32, isPasta: false, name: { zh: "巧克力披薩(甜)", en: "Pizza Nutella (Sweet)" }, price: 240, desc: { zh: "榛果巧克力醬/莫札瑞拉/OREO碎", en: "Nutella, Mozzarella Cheese, OREO Chips, Sugar" } },
+            { id: 33, isPasta: false, name: { zh: "鮮菇洋蔥披薩", en: "Pizza Funghi e Cipolla" }, price: 275, desc: { zh: "蕃茄醬/莫札瑞拉/綜合菇/洋蔥", en: "Tomato Sauce, Mozzarella, Mushroom, Onion" } },
+            { id: 34, isPasta: false, name: { zh: "辣味沙拉米披薩", en: "Pizza Diavola" }, price: 290, desc: { zh: "蕃茄醬/莫札瑞拉/辣沙拉米/黑橄欖", en: "Tomato Sauce, Mozzarella, Salami, Garlic, Chilli" } },
+            { id: 35, isPasta: false, name: { zh: "新鮮蕃茄披薩", en: "Pizza Pomodorini Extra" }, price: 295, desc: { zh: "雙色聖女番茄與莫札瑞拉起司", en: "Mozzarella Cheese, Cherry Tomato, Basil" } },
+            { id: 36, isPasta: false, name: { zh: "芝麻葉風乾蕃茄披薩", en: "Pizza Rucola Pomodorini" }, price: 310, desc: { zh: "莫札瑞拉起司/風乾蕃茄/芝麻葉", en: "Mozzarella, Sun-dried Tomato, Arugula, Padano" } },
+            { id: 37, isPasta: false, name: { zh: "羅馬娜鯷魚披薩", en: "Pizza Romana" }, price: 310, desc: { zh: "番茄醬/莫札瑞拉/鹽漬鯷魚/黑橄欖", en: "Tomato Sauce, Mozzarella, Salted Anchovy, Olive Oil" } },
+            { id: 38, isPasta: false, name: { zh: "四種起司披薩(甜)", en: "Pizza Quattro Formaggi" }, price: 310, desc: { zh: "四款起司融合，附純蜂蜜", en: "Pecorino, Mozzarella, Gorgonzola, Padano, Honey" } },
+            { id: 39, isPasta: false, name: { zh: "培根菠菜披薩", en: "Pizza Bismarck" }, price: 330, desc: { zh: "蕃茄醬/莫札瑞拉/培根/菠菜/有機蛋", en: "Tomato Sauce, Mozzarella, Bacon, Spinach, Organic Egg" } },
+            { id: 40, isPasta: false, name: { zh: "法蘭克福香腸薯條披薩", en: "Pizza con Patate" }, price: 350, desc: { zh: "香腸與酥脆薯條，小孩最愛", en: "Mozzarella, Frankfurter, French Fries, Olive Oil" } },
+            { id: 41, isPasta: false, name: { zh: "四季披薩", en: "Pizza Quattro Stagioni" }, price: 350, desc: { zh: "黑橄欖/朝鮮薊/火腿/綜合菇", en: "Tomato Sauce, Mozzarella, Artichoke, Ham, Mushrooms" } },
+            { id: 42, isPasta: false, name: { zh: "雞肉披薩", en: "Pizza Pollo" }, price: 350, desc: { zh: "莫札瑞拉/蘿勒/沙拉米/雞肉/瑞可塔起司", en: "Mozzarella, Basil, Salami, Chicken, Ricotta" } },
+            { id: 43, isPasta: false, name: { zh: "芝麻葉火腿蕃茄披薩", en: "Pizza d'Adolfo" }, price: 350, desc: { zh: "莫札瑞拉/芝麻葉/火腿/聖女蕃茄", en: "Mozzarella, Arugula, Ham, Cherry Tomato" } },
+            { id: 44, isPasta: false, name: { zh: "火山披薩", en: "Vulcano" }, price: 360, desc: { zh: "肉醬/洋蔥/雞蛋/羅勒/辣油/煙燻起司", en: "Meat Paste, Onion, Egg, Basil, Chili Oil, Smoked Mozzarella" } },
+            { id: 45, isPasta: false, name: { zh: "Adolfo 披薩", en: "New Adolfo Pizza" }, price: 360, desc: { zh: "洋蔥醬/煙燻起司/炸馬鈴薯/洋蔥(非素食)", en: "Onion Sauce, Smoked Mozzarella, Fried Potato, Onion" } },
+            { id: 46, isPasta: false, name: { zh: "義式香腸披薩", en: "Pizza Salsiccia e Friarielli" }, price: 370, desc: { zh: "莫札瑞拉/義式香腸/拿坡里蕪菁葉", en: "Mozzarella, Pepperoni, Friarielli, Olive Oil" } },
+            { id: 47, isPasta: false, name: { zh: "瑪亞烈披薩", en: "Pizza Tutto Maiale" }, price: 370, desc: { zh: "蕃茄醬/莫札瑞拉/火腿/義式香腸/培根", en: "Tomato Sauce, Mozzarella, Ham, Pepperoni, Bacon" } },
+            { id: 48, isPasta: false, name: { zh: "熱情 (2016世界冠軍)", en: "Passion Pizza" }, price: 380, desc: { zh: "瑞可塔/鯷魚粉/芝麻葉/檸檬皮/煙燻起司", en: "Semidried-tomato, Ricotta, Arugula, Lemon Peel" } },
+            { id: 49, isPasta: false, name: { zh: "淬義精選披薩", en: "Pizza Speciale Tre" }, price: 395, desc: { zh: "台灣香腸/牛肉丸/蘿勒/帕瑪森起司", en: "Cherry Tomato, Taiwanese Sausage, Beef Meatball" } },
+            { id: 50, isPasta: false, name: { zh: "牛肝菌菇披薩", en: "Pizza Funghi Porcini" }, price: 395, desc: { zh: "蕃茄醬/莫札瑞拉/牛肝菌菇/雞肉/有機蛋", en: "Tomato Sauce, Mozzarella, Porcini, Chicken, Egg" } },
+            { id: 51, isPasta: false, name: { zh: "卡佐內披薩餃", en: "Calzone" }, price: 400, desc: { zh: "番茄醬/瑞可塔起司/綜合菇/火腿/黑橄欖", en: "Tomato Sauce, Mozzarella, Ricotta, Ham, Mushrooms" } },
+            { id: 52, isPasta: false, name: { zh: "帕瑪火腿芝麻葉披薩", en: "Pizza Vesuvio" }, price: 400, desc: { zh: "蕃茄醬/莫札瑞拉/帕馬火腿/芝麻葉", en: "Tomato Sauce, Mozzarella, Prosciutto di Parma, Arugula" } },
+            { id: 53, isPasta: false, name: { zh: "創意披薩波塔", en: "Porta Porta" }, price: 405, desc: { zh: "莫札瑞拉/聖女蕃茄/櫛瓜/拿波里蕪菁葉", en: "Mozzarella, Cherry Tomato, Zucchini, Friarielli" } },
+            { id: 54, isPasta: false, name: { zh: "松露披薩", en: "Pizza Tartufo" }, price: 410, desc: { zh: "松露醬/莫札瑞拉/瑞可塔起司", en: "Truffle Sauce, Mozzarella Cheese, Ricotta Cheese" } },
+            { id: 55, isPasta: false, name: { zh: "海鮮披薩", en: "Pizza Frutti di Mare" }, price: 430, desc: { zh: "中卷/鮮蝦/干貝/蒜片/蘿勒", en: "Tomato Sauce, Mozzarella, Squid, Shrimp, Conpoy" } },
+            { id: 56, isPasta: false, name: { zh: "櫛瓜鮮蝦披薩", en: "Pizza Gamberi e Zucchini" }, price: 430, desc: { zh: "莫札瑞拉/羅勒/聖女番茄/櫛瓜/鮮蝦/蝦油", en: "Mozzarella Cheese, Basil, Zucchini, Shrimp, Shrimp Oil" } },
+            { id: 57, isPasta: false, name: { zh: "松露鮮菇披薩", en: "Pizza Tartufo Funghi" }, price: 430, desc: { zh: "松露醬/莫札瑞拉/瑞可塔起司/綜合菇", en: "Truffle Sauce, Mozzarella, Ricotta, Mushroom" } }
+        ]
+    },
+    {
+        category: { zh: "麵 - 番茄醬 PASTA TOMATO", en: "PASTA TOMATO SAUCE" },
+        items: [
+            { id: 58, isPasta: true, name: { zh: "辣味培根蘑菇麵", en: "Spicy Bacon & Mushroom Pasta" }, price: 210, desc: { zh: "香辣帶勁微酸番茄紅醬底", en: "Mushroom, bacon and spicy tomato sauce" } },
+            { id: 59, isPasta: true, name: { zh: "南瓜鮮蔬蕃茄麵", en: "Pumpkin & Veggie Tomato Pasta" }, price: 210, desc: { zh: "鮮甜南瓜與爽口季節蔬菜紅醬", en: "Pumpkin & seasonal vegetable with tomato sauce" } },
+            { id: 60, isPasta: true, name: { zh: "肉醬義大利麵", en: "Bolognese" }, price: 220, desc: { zh: "慢火熬煮正宗波隆那肉醬", en: "Traditional rich meat sauce pasta" } },
+            { id: 61, isPasta: true, name: { zh: "亞瑪翠絲義大利麵", en: "Amatriciana Pasta" }, price: 240, desc: { zh: "香脆培根、洋蔥與醇厚番茄醬", en: "Amatriciana pasta with bacon & onion" } },
+            { id: 62, isPasta: true, name: { zh: "辣味雞肉蕃茄麵", en: "Spicy Chicken Tomato Pasta" }, price: 245, desc: { zh: "鮮嫩雞肉與辛辣紅醬組合", en: "Spicy chicken with tomato sauce" } },
+            { id: 63, isPasta: true, name: { zh: "煙花女鮪魚義大利麵", en: "Tuna & Olive Tomato Pasta" }, price: 250, desc: { zh: "酸豆、黑橄欖、鮪魚濃郁口感", en: "Tuna, olive, caper with tomato sauce" } },
+            { id: 64, isPasta: true, name: { zh: "義式臘腸蘑菇麵", en: "Sausage, Mushroom Tomato Pasta" }, price: 275, desc: { zh: "辣味臘腸與蘑菇紅醬", en: "Sausage, mushroom & spicy tomato sauce" } },
+            { id: 65, isPasta: true, name: { zh: "那卜勒斯豬肉麵", en: "Pork Chops Tomato Pasta" }, price: 275, desc: { zh: "香煎豬肉排佐特製番茄醬汁", en: "Pork chops with tomato sauce" } },
+            { id: 66, isPasta: true, name: { zh: "南義手工肉丸香腸麵", en: "Meatball & Sausage Pasta" }, price: 290, desc: { zh: "特製牛肉丸與手工香腸", en: "Homemade meat ball & sausage with tomato sauce" } },
+            { id: 67, isPasta: true, name: { zh: "海鮮蕃茄麵", en: "Seafood Tomato Pasta" }, price: 290, desc: { zh: "綜合海鮮吸飽番茄湯汁", en: "Assorted seafood with tomato sauce" } },
+            { id: 68, isPasta: true, name: { zh: "黑墨汁海鮮麵", en: "Seafood w/ Squid Ink Sauce" }, price: 300, desc: { zh: "濃郁鮮甜威尼斯黑墨魚汁", en: "Fresh seafood tossed in squid ink" } }
+        ]
+    },
+    {
+        category: { zh: "麵 - 奶油醬 PASTA CREAM", en: "PASTA CREAM SAUCE" },
+        items: [
+            { id: 69, isPasta: true, name: { zh: "培根奶油蛋汁麵", en: "Carbonara" }, price: 190, desc: { zh: "經典香濃培根奶油蛋汁", en: "Classic Carbonara with bacon & cream" } },
+            { id: 70, isPasta: true, name: { zh: "南瓜鮮蔬奶油麵", en: "Pumpkin & Veggie Cream Pasta" }, price: 195, desc: { zh: "鮮甜南瓜醬搭配時蔬", en: "Pumpkin & seasonal vegetables with cream sauce" } },
+            { id: 71, isPasta: true, name: { zh: "奶油蛤蜊麵", en: "Clam Cream Pasta" }, price: 240, desc: { zh: "鮮美蛤蜊與濃郁奶油醬", en: "Clam with cream sauce" } },
+            { id: 72, isPasta: true, name: { zh: "奶煮香煎豬肉麵", en: "Pork Chops Cream Pasta" }, price: 270, desc: { zh: "豬肉排搭奶油與瑞可塔起司", en: "Pork chops with cream sauce & Ricotta cheese" } },
+            { id: 73, isPasta: true, name: { zh: "菠菜蝦仁奶油麵", en: "Spinach, Shrimp Cream Pasta" }, price: 270, desc: { zh: "波菜與彈牙蝦仁奶油麵", en: "Spinach, shrimp with cream sauce" } },
+            { id: 74, isPasta: true, name: { zh: "紅酒蘑菇鴨肉奶油麵", en: "Red Wine Duck Cream Pasta" }, price: 275, desc: { zh: "紅酒風味結合慢燉鴨腿肉", en: "Red wine cream sauce w/ mushroom & duck leg" } },
+            { id: 75, isPasta: true, name: { zh: "海鮮奶油麵", en: "Seafood Cream Pasta" }, price: 290, desc: { zh: "豐富綜合海鮮結合濃郁奶油", en: "Assorted seafood with cream sauce" } },
+            { id: 76, isPasta: true, name: { zh: "青蔬雞肉奶油麵", en: "Broccoli, Chicken Cream Pasta" }, price: 295, desc: { zh: "青花菜、嫩雞肉與黑橄欖", en: "Broccoli, chicken & olive with cream sauce" } },
+            { id: 77, isPasta: true, name: { zh: "海鮮奶油墨魚麵", en: "Seafood Cream Squid Ink Pasta" }, price: 300, desc: { zh: "海鮮奶油搭墨魚義大利麵", en: "Cream sauce with seafood & squid ink pasta" } },
+            { id: 78, isPasta: true, name: { zh: "鮭魚蘆筍奶油麵", en: "Salmon Asparagus Cream Pasta" }, price: 320, desc: { zh: "嫩煎鮭魚排搭清甜蘆筍", en: "Asparagus, salmon steak with cream sauce" } }
+        ]
+    },
+    {
+        category: { zh: "麵 - 香蒜/青醬/特殊醬", en: "PASTA GARLIC/PESTO/SPECIAL" },
+        items: [
+            { id: 79, isPasta: true, name: { zh: "香蒜辣味義大利麵", en: "Garlic & Olive Oil Pasta" }, price: 165, desc: { zh: "蒜香橄欖油清炒辣味麵", en: "Garlic & olive oil with chili" } },
+            { id: 80, isPasta: true, name: { zh: "香蒜白酒蛤蜊麵", en: "Garlic Wine Clam Pasta" }, price: 240, desc: { zh: "蒜香白酒蒸煮鮮蛤", en: "Clam with white wine, garlic & olive oil" } },
+            { id: 81, isPasta: true, name: { zh: "香蒜雞肉麵", en: "Garlic Chicken Pasta" }, price: 250, desc: { zh: "香蒜清炒鮮嫩雞肉", en: "Chicken with garlic and olive oil" } },
+            { id: 82, isPasta: true, name: { zh: "鯷魚香蒜花椰麵", en: "Anchovy Broccoli Pasta" }, price: 250, desc: { zh: "鹹香鯷魚炒綠花椰菜", en: "Anchovy & broccoli with garlic & olive oil" } },
+            { id: 83, isPasta: true, name: { zh: "香蒜海鮮麵", en: "Garlic Seafood Pasta" }, price: 295, desc: { zh: "蒜香清炒綜合海鮮", en: "Seafood with garlic & olive oil" } },
+            { id: 84, isPasta: true, name: { zh: "青醬蛤蠣麵", en: "Clam Pesto Pasta" }, price: 245, desc: { zh: "羅勒青醬搭鮮美蛤蠣", en: "Clam with pesto sauce" } },
+            { id: 85, isPasta: true, name: { zh: "鮮蝦香料青醬麵", en: "Shrimp Pesto Pasta" }, price: 260, desc: { zh: "青醬搭蝦仁與風乾蕃茄", en: "Pesto sauce with shrimp & sun-dried tomato" } },
+            { id: 86, isPasta: true, name: { zh: "蘑菇雞肉奶油麵(青醬)", en: "Pesto Cream Chicken Pasta" }, price: 270, desc: { zh: "羅勒青醬奶油搭鮮雞肉", en: "Pesto cream sauce with chicken & mushroom" } },
+            { id: 87, isPasta: true, name: { zh: "朝鮮薊蝦仁青醬麵", en: "Artichoke Shrimp Pesto Pasta" }, price: 275, desc: { zh: "朝鮮薊、彩椒與蝦仁青醬", en: "Artichoke, bell pepper & shrimp with pesto" } },
+            { id: 88, isPasta: true, name: { zh: "青醬海鮮麵", en: "Seafood Pesto Pasta" }, price: 300, desc: { zh: "綜合海鮮搭特製羅勒青醬", en: "Seafood with pesto sauce" } },
+            { id: 89, isPasta: true, name: { zh: "皮可里諾蕃茄培根麵", en: "Pecorino Bacon Tomato Pasta" }, price: 210, desc: { zh: "蕃茄培根搭皮可里諾起司", en: "Bacon, tomato with Pecorino cheese" } },
+            { id: 90, isPasta: true, name: { zh: "拿坡里起司蛋担麵", en: "Boiled Egg Mozzarella Pasta" }, price: 240, desc: { zh: "水煮蛋、莫札瑞拉起司搭紅醬", en: "Boiled egg & mozzarella with tomato sauce" } },
+            { id: 91, isPasta: true, name: { zh: "素食番茄麵", en: "Vegan Tomato Pasta" }, price: 250, desc: { zh: "全素番茄醬汁義大利麵", en: "Vegan tomato sauce pasta" } },
+            { id: 92, isPasta: true, name: { zh: "牛肝菌豬肉麵", en: "Porcini Pork Chops Pasta" }, price: 275, desc: { zh: "牛肝菌菇搭濃郁豬肉排", en: "Pork chops with porcini" } },
+            { id: 93, isPasta: true, name: { zh: "起司洋蔥燉牛肉麵", en: "Onion Beef Stew Pasta" }, price: 285, desc: { zh: "甜洋蔥燉牛肉搭莫札瑞拉", en: "Onion beef stew with mozzarella cheese" } },
+            { id: 94, isPasta: true, name: { zh: "香料鮭魚蘆筍麵", en: "Limoncello Salmon Pasta" }, price: 335, desc: { zh: "鮭魚排與檸檬酒香料風味", en: "Asparagus, salmon steak w/ Limoncello" } },
+            { id: 95, isPasta: true, name: { zh: "大蝦波特酒麵", en: "Port Wine Prawn Pasta" }, price: 350, desc: { zh: "蕃茄奶油波特酒醬搭大蝦干貝", en: "Tomato cream & port wine w/ prawn & scallop" } },
+            { id: 96, isPasta: true, name: { zh: "大蝦黑墨汁麵", en: "Squid Ink Port Wine Pasta" }, price: 360, desc: { zh: "波特酒黑墨汁醬拌大蝦干貝", en: "Squid ink sauce & port wine w/ prawn" } }
+        ]
+    }
+];
+
+let cart = [];
+
+function initCategoryNav() {
+    const navBar = document.getElementById('category-nav-bar');
+    navBar.innerHTML = '';
+    menuData.forEach((cat, index) => {
+        const btn = document.createElement('button');
+        btn.className = `nav-btn ${index === activeCategoryIndex ? 'active' : ''}`;
+        btn.innerText = cat.category[currentLang];
+        btn.onclick = () => {
+            activeCategoryIndex = index;
+            updateNavActiveState();
+            renderMenu();
+        };
+        navBar.appendChild(btn);
+    });
+}
+
+function updateNavActiveState() {
+    const btns = document.querySelectorAll('.nav-btn');
+    btns.forEach((btn, index) => {
+        if (index === activeCategoryIndex) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+}
+
+function renderMenu() {
+    const container = document.getElementById('menu-container');
+    container.innerHTML = '';
+    const t = textI18n[currentLang];
+    const cat = menuData[activeCategoryIndex];
+
+    const catElem = document.createElement('div');
+    catElem.innerHTML = `<h2 class="category-title">${cat.category[currentLang]}</h2>`;
+    
+    cat.items.forEach(item => {
+        const itemElem = document.createElement('div');
+        itemElem.className = 'menu-item';
+        
+        let optsHtml = '';
+        if (item.isPasta) {
+            // 防呆 1: 麵體以 Radio 按鈕進行強迫三選一
+            let noodleHtml = `<div class="opt-group"><span class="opt-title">麵體 (必選):</span>`;
+            noodleOptions.forEach(opt => {
+                noodleHtml += `
+                    <label>
+                        <input type="radio" name="noodle-${item.id}" value="${opt.label[currentLang]}">
+                        ${opt.label[currentLang]}
+                    </label>
+                `;
+            });
+            noodleHtml += `</div>`;
+
+            // 選填客製化 (Checkbox)
+            let extraHtml = `<div class="opt-group"><span class="opt-title">偏好 (選填):</span>`;
+            extraOptions.forEach(opt => {
+                extraHtml += `
+                    <label>
+                        <input type="checkbox" data-extra-id="${item.id}" value="${opt.label[currentLang]}">
+                        ${opt.label[currentLang]}
+                    </label>
+                `;
+            });
+            extraHtml += `</div>`;
+
+            optsHtml = `<div class="pasta-options">${noodleHtml}${extraHtml}</div>`;
+        }
+
+        itemElem.innerHTML = `
+            <div class="menu-item-main">
+                <div class="menu-item-info">
+                    <h4>${item.name[currentLang]}</h4>
+                    <p>${item.desc[currentLang]}</p>
+                    <div class="price">NT$ ${item.price}</div>
+                </div>
+                <button class="add-btn" onclick="addToCart(${item.id})">+ ${t.addBtn}</button>
+            </div>
+            ${optsHtml}
+        `;
+        catElem.appendChild(itemElem);
+    });
+    container.appendChild(catElem);
+}
+
+function addToCart(itemId) {
+    const t = textI18n[currentLang];
+    let item;
+    menuData.forEach(c => {
+        const found = c.items.find(i => i.id === itemId);
+        if (found) item = found;
+    });
+
+    let selectedOpts = [];
+
+    if (item.isPasta) {
+        // 檢查防呆：麵體是否有選擇
+        const selectedNoodle = document.querySelector(`input[name="noodle-${itemId}"]:checked`);
+        if (!selectedNoodle) {
+            alert(t.alertNoodle);
+            return;
+        }
+        selectedOpts.push(selectedNoodle.value);
+
+        // 收集偏好
+        const checkboxes = document.querySelectorAll(`input[data-extra-id="${itemId}"]:checked`);
+        checkboxes.forEach(cb => {
+            selectedOpts.push(cb.value);
+            cb.checked = false; 
+        });
+
+        // 重置麵體 Radio 選項
+        selectedNoodle.checked = false;
+    }
+
+    const optsKey = selectedOpts.join(', ');
+    const cartItem = cart.find(i => i.id === itemId && i.optsKey === optsKey);
+    if (cartItem) {
+        cartItem.qty += 1;
+    } else {
+        cart.push({ ...item, selectedOpts: selectedOpts, optsKey: optsKey, qty: 1 });
+    }
+    renderCart();
+}
+
+function updateQty(cartIndex, delta) {
+    if (cart[cartIndex]) {
+        cart[cartIndex].qty += delta;
+        if (cart[cartIndex].qty <= 0) {
+            cart.splice(cartIndex, 1);
+        }
+    }
+    renderCart();
+}
+
+function renderCart() {
+    const container = document.getElementById('cart-items');
+    container.innerHTML = '';
+    const t = textI18n[currentLang];
+    let total = 0;
+
+    if (cart.length === 0) {
+        container.innerHTML = `<div class="empty-cart">${t.emptyCart}</div>`;
+        document.getElementById('total-price-val').innerText = 'NT$ 0';
+        return;
+    }
+
+    cart.forEach((item, index) => {
+        const itemTotal = item.price * item.qty;
+        total += itemTotal;
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        
+        let optsText = item.selectedOpts && item.selectedOpts.length > 0 ? `(${item.selectedOpts.join(', ')})` : '';
+
+        div.innerHTML = `
+            <div class="cart-item-info">
+                <span class="cart-item-name">${item.name[currentLang]}</span>
+                ${optsText ? `<span class="cart-item-opts">${optsText}</span>` : ''}
+                <span class="cart-item-price">NT$ ${item.price} × ${item.qty}</span>
+            </div>
+            <div class="qty-controls">
+                <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
+                <span>${item.qty}</span>
+                <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+
+    document.getElementById('total-price-val').innerText = `NT$ ${total}`;
+}
+
+function toggleLanguage() {
+    currentLang = currentLang === 'zh' ? 'en' : 'zh';
+    const t = textI18n[currentLang];
+    
+    document.querySelector('.lang-btn').innerText = currentLang === 'zh' ? 'English' : '中文';
+    document.getElementById('title').innerText = t.title;
+    document.getElementById('cart-title').innerText = t.cartTitle;
+    document.getElementById('total-label').innerText = t.totalLabel;
+    document.getElementById('label-name').innerText = t.labelName;
+    document.getElementById('cust-name').placeholder = t.namePlaceholder;
+    document.getElementById('label-confirm').innerText = t.labelConfirm;
+    document.getElementById('submit-btn').innerText = t.submitBtn;
+
+    initCategoryNav();
+    renderMenu();
+    renderCart();
+}
+
+function submitOrder() {
+    const t = textI18n[currentLang];
+    const name = document.getElementById('cust-name').value.trim();
+    const isConfirmed = document.getElementById('confirm-order-check').checked;
+
+    if (!name) { alert(t.alertName); return; }
+    if (cart.length === 0) { alert(t.alertEmptyCart); return; }
+    if (!isConfirmed) { alert(t.alertUnchecked); return; }
+
+    const orderSummary = cart.map(i => {
+        let optsText = i.selectedOpts && i.selectedOpts.length > 0 ? `[${i.selectedOpts.join(', ')}]` : '';
+        return `${i.name[currentLang]}${optsText} x${i.qty}`;
+    }).join(', ');
+    
+    const totalAmount = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.innerText = t.submitting;
+
+    const orderData = {
+        name: name,
+        items: orderSummary,
+        total: totalAmount
+    };
+
+    fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderData)
+    }).then(() => {
+        alert(t.alertSuccess);
+        cart = [];
+        document.getElementById('cust-name').value = '';
+        document.getElementById('confirm-order-check').checked = false;
+        renderCart();
+        btn.disabled = false;
+        btn.innerText = t.submitBtn;
+    }).catch(err => {
+        alert(t.alertError);
+        btn.disabled = false;
+        btn.innerText = t.submitBtn;
+    });
+}
+
+// 初始化
+initCategoryNav();
+renderMenu();
+renderCart();
+</script>
+</body>
+</html>
